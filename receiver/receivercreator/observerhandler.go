@@ -265,8 +265,18 @@ func (obs *observerHandler) startReceiver(template receiverTemplate, env observe
 		return
 	}
 
-	// The receiver is started from these configs, so it can keep running while they stay the same.
-	config := fmt.Sprintf("%#v %#v", resolvedConfig, discoveredConfig)
+	// What the receiver is started with. The endpoint target is not part of it when the
+	// receiver has no endpoint setting.
+	effectiveConfig, err := obs.runner.effectiveConfig(receiverConfig{
+		id:         template.receiverConfig.id,
+		config:     resolvedConfig,
+		endpointID: e.ID,
+	}, discoveredConfig)
+	if err != nil {
+		obs.params.Logger.Error("unable to resolve effective config", zap.String("receiver", template.receiverConfig.id.String()), zap.Error(err))
+		return
+	}
+	config := fmt.Sprintf("%#v", effectiveConfig)
 	if previous, ok := obs.takeReusable(template.receiverConfig.id); ok {
 		if previous.config == config {
 			obs.params.Logger.Debug("keeping receiver, its config did not change",
